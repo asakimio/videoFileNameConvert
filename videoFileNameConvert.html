@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件名安全处理函数演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .description {
+            color: #666;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .panel {
+            background-color: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .panel h2 {
+            color: #3498db;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .panel-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .action-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .action-btn.paste-process-copy {
+            background-color: #9b59b6;
+            color: white;
+        }
+        
+        .action-btn.paste-process-copy:hover {
+            background-color: #8e44ad;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(155, 89, 182, 0.3);
+        }
+        
+        .action-btn.process {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .action-btn.process:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(52, 152, 219, 0.3);
+        }
+        
+        .textarea-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        textarea {
+            width: 100%;
+            flex-grow: 1;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        
+        .controls {
+            background-color: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        
+        .controls h2 {
+            color: #3498db;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .control-item {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 150px;
+        }
+        
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(52, 152, 219, 0.3);
+        }
+        
+        .btn-secondary {
+            background-color: #2ecc71;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #27ae60;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(46, 204, 113, 0.3);
+        }
+        
+        .btn-danger {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background-color: #c0392b;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(231, 76, 60, 0.3);
+        }
+        
+        .examples {
+            background-color: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .examples h2 {
+            color: #3498db;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .example-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+        }
+        
+        .example-item {
+            padding: 15px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .example-item:hover {
+            border-color: #3498db;
+            background-color: #f8fafc;
+        }
+        
+        .example-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+        
+        .example-desc {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .example-input {
+            color: #e74c3c;
+            font-weight: 500;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .char-count {
+            text-align: right;
+            margin-top: 8px;
+            color: #888;
+            font-size: 14px;
+        }
+        
+        .result-info {
+            margin-top: 15px;
+            padding: 12px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .result-info p {
+            margin-bottom: 5px;
+        }
+        
+        .result-label {
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .result-value {
+            color: #2c3e50;
+            word-break: break-all;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background-color: #2ecc71;
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.3s;
+        }
+        
+        .notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .notification.error {
+            background-color: #e74c3c;
+        }
+        
+        .notification.warning {
+            background-color: #f39c12;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>文件名安全处理函数演示</h1>
+            <p class="description">
+                此工具演示文件名安全处理函数的功能。该函数会清理文件名中的非法字符、表情符号和特殊Unicode字符，确保生成的文件名跨平台兼容且安全。
+            </p>
+        </header>
+        
+        <div class="content">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>输入原始文件名</h2>
+                    <div class="panel-actions">
+                        <button class="action-btn paste-process-copy">粘贴&处理&复制</button>
+                        <button class="action-btn process" id="processInputBtn">处理</button>
+                    </div>
+                </div>
+                <div class="textarea-container">
+                    <textarea id="inputText" placeholder="在此输入原始文件名（可包含特殊字符、表情符号等）">我的视频📹 <2024>: " vacation .mp4</textarea>
+                    <div class="char-count">字符数: <span id="inputCharCount">0</span></div>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <h2>处理后的安全文件名</h2>
+                <div class="textarea-container">
+                    <textarea id="outputText" placeholder="处理后的结果将显示在这里" readonly></textarea>
+                    <div class="char-count">字符数: <span id="outputCharCount">0</span></div>
+                </div>
+                <div id="resultInfo" class="result-info" style="display:none;">
+                    <p><span class="result-label">文件类型:</span> <span id="fileType" class="result-value"></span></p>
+                    <p><span class="result-label">扩展名:</span> <span id="fileExtension" class="result-value"></span></p>
+                    <p><span class="result-label">原始长度:</span> <span id="originalLength" class="result-value"></span> 字符</p>
+                    <p><span class="result-label">处理后长度:</span> <span id="processedLength" class="result-value"></span> 字符</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <h2>处理参数</h2>
+            <div class="control-group">
+                <div class="control-item">
+                    <label for="fileTypeSelect">文件类型</label>
+                    <select id="fileTypeSelect">
+                        <option value="video" selected>视频 (video) - 生成 .mp4</option>
+                        <option value="image">图片 (image) - 生成 .png</option>
+                        <option value="document">文档 (document) - 生成 .png</option>
+                        <option value="audio">音频 (audio) - 生成 .png</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label for="fileId">文件ID (可选)</label>
+                    <input type="number" id="fileId" placeholder="-1 表示不添加ID" value="-1" min="-1">
+                </div>
+                <div class="control-item">
+                    <label for="defaultPrefix">默认前缀 (当名称为空时使用)</label>
+                    <input type="text" id="defaultPrefix" value="file">
+                </div>
+            </div>
+            
+            <div class="buttons">
+                <button id="processBtn" class="btn-primary">处理文件名</button>
+                <button id="clearBtn" class="btn-danger">清空输入</button>
+                <button id="copyBtn" class="btn-secondary">复制结果</button>
+            </div>
+        </div>
+        
+        <div class="examples">
+            <h2>示例测试</h2>
+            <p style="margin-bottom: 15px; color: #666;">点击以下示例快速测试函数功能：</p>
+            <div class="example-list">
+                <div class="example-item" data-example="1">
+                    <div class="example-title">示例 1: 视频文件特殊字符</div>
+                    <div class="example-desc">视频文件名包含非法字符 &lt;&gt;:"/\\|?*</div>
+                    <div class="example-input">"my<video>:clip.mp4"</div>
+                </div>
+                <div class="example-item" data-example="2">
+                    <div class="example-title">示例 2: 包含表情符号的视频</div>
+                    <div class="example-desc">视频文件名包含各种表情符号</div>
+                    <div class="example-input">我的旅行视频📹✈️🌅.mp4</div>
+                </div>
+                <div class="example-item" data-example="3">
+                    <div class="example-title">示例 3: 超长视频文件名</div>
+                    <div class="example-desc">测试截断功能(超过50字符)</div>
+                    <div class="example-input">这是一个非常非常长的视频文件名应该被截断处理测试示例文件.mp4</div>
+                </div>
+                <div class="example-item" data-example="4">
+                    <div class="example-title">示例 4: 空输入</div>
+                    <div class="example-desc">测试空输入时的默认文件名生成</div>
+                    <div class="example-input"></div>
+                </div>
+                <div class="example-item" data-example="5">
+                    <div class="example-title">示例 5: 连续空格和下划线</div>
+                    <div class="example-desc">多个空格和下划线被规范化</div>
+                    <div class="example-input">电影   名称__测试  文件.mp4</div>
+                </div>
+                <div class="example-item" data-example="6">
+                    <div class="example-title">示例 6: 混合中英文和符号</div>
+                    <div class="example-desc">视频名称混合中英文和特殊符号</div>
+                    <div class="example-input">Movie_Q4-2024_电影预告片🎬.mp4</div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>文件名安全处理函数演示 | 清理非法字符、表情符号，确保跨平台文件名兼容性</p>
+        </footer>
+    </div>
+    
+    <!-- 通知消息 -->
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // 文件名安全处理函数（从问题中的代码提取）
+        const cleanString = (str) => {
+            if (!str || str === "undefined" || str === "null") {
+                return "";
+            }
+            
+            // 替换非法文件名字符
+            let result = str.replace(/[<>:"/\\|?*]/g, "");
+            
+            // 移除表情符号和特殊Unicode字符
+            result = result.replace(/[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, "");
+            
+            // 替换连续空格为下划线
+            result = result.replace(/\s+/g, "_");
+            
+            // 只保留字母、数字、中文、下划线、点、短横线
+            result = result.replace(/[^\w\u4e00-\u9fa5._-]/g, "");
+            
+            // 合并连续下划线
+            result = result.replace(/_+/g, "_");
+            
+            // 移除开头和结尾的下划线
+            result = result.replace(/^_+|_+$/g, "");
+            
+            // 截断到50个字符并去除两端空格
+            result = result.substring(0, 50).trim();
+            
+            return result;
+        };
+        
+        // 主处理函数（从问题中的代码提取）
+        const qf = function(e, t, l = -1, s = "file") {
+            let n = cleanString(e);
+            
+            // 如果提供了ID且不是-1，格式化文件名
+            if (l !== -1) {
+                n = n.length > 16 
+                    ? `${t}_${n.substring(0, 16)}..._${l}` 
+                    : `${t}_${n}_${l}`;
+            }
+            
+            // 如果名称为空，使用默认前缀+时间戳
+            if (!n || n.length === 0) {
+                n = `${s}_${new Date().getTime()}`;
+            }
+            
+            // 确保最终结果是安全的，并添加扩展名
+            return (cleanString(n) || `${s}_${Date.now()}`) + (t === "video" ? ".mp4" : ".png");
+        };
+        
+        // DOM元素
+        const inputText = document.getElementById('inputText');
+        const outputText = document.getElementById('outputText');
+        const inputCharCount = document.getElementById('inputCharCount');
+        const outputCharCount = document.getElementById('outputCharCount');
+        const fileTypeSelect = document.getElementById('fileTypeSelect');
+        const fileId = document.getElementById('fileId');
+        const defaultPrefix = document.getElementById('defaultPrefix');
+        const processBtn = document.getElementById('processBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const processInputBtn = document.getElementById('processInputBtn');
+        const pasteProcessCopyBtn = document.querySelector('.paste-process-copy');
+        const resultInfo = document.getElementById('resultInfo');
+        const fileTypeElement = document.getElementById('fileType');
+        const fileExtensionElement = document.getElementById('fileExtension');
+        const originalLengthElement = document.getElementById('originalLength');
+        const processedLengthElement = document.getElementById('processedLength');
+        const exampleItems = document.querySelectorAll('.example-item');
+        const notification = document.getElementById('notification');
+        
+        // 显示通知
+        function showNotification(message, type = 'success', duration = 3000) {
+            notification.textContent = message;
+            notification.className = 'notification';
+            notification.classList.add(type);
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, duration);
+        }
+        
+        // 更新字符计数
+        function updateCharCounts() {
+            const inputValue = inputText.value;
+            const outputValue = outputText.value;
+            
+            inputCharCount.textContent = inputValue.length;
+            outputCharCount.textContent = outputValue.length;
+        }
+        
+        // 处理文件名
+        function processFilename() {
+            const inputValue = inputText.value;
+            const fileType = fileTypeSelect.value;
+            const id = parseInt(fileId.value) || -1;
+            const prefix = defaultPrefix.value || "file";
+            
+            // 记录原始长度
+            const originalLength = inputValue.length;
+            
+            // 使用qf函数处理文件名
+            const result = qf(inputValue, fileType, id, prefix);
+            
+            // 显示结果
+            outputText.value = result;
+            
+            // 更新结果信息
+            fileTypeElement.textContent = fileType;
+            fileExtensionElement.textContent = result.endsWith('.mp4') ? '.mp4' : '.png';
+            originalLengthElement.textContent = originalLength;
+            processedLengthElement.textContent = result.length;
+            resultInfo.style.display = 'block';
+            
+            // 更新字符计数
+            updateCharCounts();
+            
+            return result;
+        }
+        
+        // 清空输入
+        function clearInput() {
+            inputText.value = '';
+            outputText.value = '';
+            resultInfo.style.display = 'none';
+            updateCharCounts();
+            showNotification('已清空输入和输出', 'warning');
+        }
+        
+        // 复制结果到剪贴板
+        function copyToClipboard() {
+            if (!outputText.value) {
+                showNotification('没有内容可复制', 'error');
+                return;
+            }
+            
+            outputText.select();
+            document.execCommand('copy');
+            
+            showNotification('结果已复制到剪贴板');
+        }
+        
+        // 从剪贴板粘贴内容
+        async function pasteFromClipboard() {
+            try {
+                const clipboardText = await navigator.clipboard.readText();
+                inputText.value = clipboardText;
+                updateCharCounts();
+                return clipboardText;
+            } catch (err) {
+                console.error('无法读取剪贴板:', err);
+                showNotification('无法读取剪贴板，请检查权限', 'error');
+                return null;
+            }
+        }
+        
+        // 粘贴、处理并复制
+        async function pasteProcessAndCopy() {
+            try {
+                // 1. 从剪贴板粘贴
+                const clipboardContent = await pasteFromClipboard();
+                
+                if (clipboardContent !== null) {
+                    // 2. 处理文件名
+                    const processedResult = processFilename();
+                    
+                    // 3. 复制处理结果到剪贴板
+                    if (processedResult) {
+                        await navigator.clipboard.writeText(processedResult);
+                        showNotification('已粘贴、处理并复制到剪贴板');
+                    }
+                }
+            } catch (err) {
+                console.error('粘贴处理复制失败:', err);
+                showNotification('操作失败，请手动处理', 'error');
+            }
+        }
+        
+        // 加载示例
+        function loadExample(exampleNumber) {
+            const examples = {
+                1: { text: '"my<video>:clip.mp4"', type: 'video', id: 123 },
+                2: { text: '我的旅行视频📹✈️🌅.mp4', type: 'video', id: 456 },
+                3: { text: '这是一个非常非常长的视频文件名应该被截断处理测试示例文件.mp4', type: 'video', id: 789 },
+                4: { text: '', type: 'video', id: -1, prefix: 'video' },
+                5: { text: '电影   名称__测试  文件.mp4', type: 'video', id: 101 },
+                6: { text: 'Movie_Q4-2024_电影预告片🎬.mp4', type: 'video', id: 202 }
+            };
+            
+            const example = examples[exampleNumber];
+            if (!example) return;
+            
+            inputText.value = example.text;
+            fileTypeSelect.value = example.type;
+            fileId.value = example.id || -1;
+            if (example.prefix) defaultPrefix.value = example.prefix;
+            
+            const result = processFilename();
+            showNotification(`已加载示例 ${exampleNumber}，结果已处理`, 'success');
+            
+            // 将结果复制到剪贴板
+            setTimeout(() => {
+                navigator.clipboard.writeText(result);
+            }, 100);
+        }
+        
+        // 事件监听器
+        inputText.addEventListener('input', updateCharCounts);
+        processBtn.addEventListener('click', () => {
+            processFilename();
+            showNotification('文件名已处理');
+        });
+        processInputBtn.addEventListener('click', () => {
+            processFilename();
+            showNotification('文件名已处理');
+        });
+        pasteProcessCopyBtn.addEventListener('click', pasteProcessAndCopy);
+        clearBtn.addEventListener('click', clearInput);
+        copyBtn.addEventListener('click', copyToClipboard);
+        
+        // 为示例项添加点击事件
+        exampleItems.forEach(item => {
+            item.addEventListener('click', function() {
+                const exampleNumber = this.getAttribute('data-example');
+                loadExample(exampleNumber);
+            });
+        });
+        
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始字符计数
+            updateCharCounts();
+            
+            // 初始处理
+            processFilename();
+            
+            // 设置默认文件类型为视频
+            fileTypeSelect.value = 'video';
+        });
+        
+        // 添加Enter键处理功能
+        inputText.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                processFilename();
+                showNotification('文件名已处理');
+            }
+        });
+        
+        // 添加键盘快捷键
+        document.addEventListener('keydown', function(e) {
+            // Ctrl+Shift+V: 粘贴处理复制
+            if (e.ctrlKey && e.shiftKey && e.key === 'V') {
+                e.preventDefault();
+                pasteProcessAndCopy();
+            }
+            // Ctrl+P: 处理
+            if (e.ctrlKey && e.key === 'p') {
+                e.preventDefault();
+                processFilename();
+                showNotification('文件名已处理');
+            }
+        });
+    </script>
+</body>
+</html>
